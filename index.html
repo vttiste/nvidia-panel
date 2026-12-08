@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NVIDIA Panel</title>
+<style>
+:root{
+  --bg:#0d0f12; --panel:#15181d; --panel2:#1b1f26; --line:#262b34; --text:#e7eaee; --dim:#9aa3ae; --faint:#6b7480;
+  --green:#76b900; --green-d:#5a8d00; --green-bg:rgba(118,185,0,.12);
+  --amber:#f2b84b; --amber-bg:rgba(242,184,75,.12); --red:#ff6b6b; --red-bg:rgba(255,107,107,.12);
+  --blue:#6cb6ff; --blue-bg:rgba(108,182,255,.12); --radius:12px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Ubuntu,sans-serif}
+button{font:inherit;color:inherit}
+a{color:var(--green)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 60px}
+header{position:sticky;top:0;z-index:5;background:rgba(13,15,18,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hrow{max-width:1180px;margin:0 auto;padding:14px 24px 0;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:650;font-size:16px;letter-spacing:.2px}
+.logo .eye{width:30px;height:30px;border-radius:8px;background:var(--green);display:grid;place-items:center;color:#0b0d10;font-weight:800}
+.sub{color:var(--dim);font-size:12.5px;font-weight:400}
+.chips{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip b{color:var(--text);font-weight:600}
+.tabs{max-width:1180px;margin:0 auto;padding:10px 24px 0;display:flex;gap:4px;overflow-x:auto}
+.tab{background:none;border:0;padding:10px 14px 12px;color:var(--dim);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;font-weight:550}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--text);border-bottom-color:var(--green)}
+.badge{display:inline-block;min-width:18px;padding:0 6px;margin-left:6px;border-radius:999px;font-size:11px;line-height:18px;text-align:center;background:var(--amber-bg);color:var(--amber)}
+.badge.red{background:var(--red-bg);color:var(--red)}
+.banner{margin:18px 0 0;padding:12px 16px;border-radius:var(--radius);background:var(--amber-bg);border:1px solid rgba(242,184,75,.35);display:flex;gap:14px;align-items:center}
+.banner .grow{flex:1}
+section{display:none;padding-top:20px}
+section.on{display:block}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin:26px 0 10px;font-weight:600}
+h2:first-child{margin-top:4px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:repeat(2,1fr)}
+@media (max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}.g3,.g2{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.tile .k{color:var(--dim);font-size:12.5px;display:flex;align-items:center;gap:8px}
+.tile .v{font-size:20px;font-weight:650;margin:6px 0 4px;letter-spacing:-.2px}
+.tile .d{color:var(--dim);font-size:12.5px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--faint);flex:none}
+.dot.ok{background:var(--green)} .dot.warn{background:var(--amber)} .dot.bad{background:var(--red)} .dot.info{background:var(--blue)}
+.row{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0;padding-top:2px}
+.row:last-child{padding-bottom:2px}
+.row .txt{flex:1;min-width:0}
+.row .t{font-weight:600}
+.row .s{color:var(--dim);font-size:12.5px;margin-top:2px}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:6px;margin-left:6px;vertical-align:1px;font-weight:550}
+.tag.root{background:var(--blue-bg);color:var(--blue)}
+.tag.reboot{background:var(--amber-bg);color:var(--amber)}
+.tag.pend{background:var(--amber);color:#1a1200}
+.tag.ok{background:var(--green-bg);color:var(--green)}
+.tag.dim{background:var(--panel2);color:var(--dim)}
+/* toggle */
+.sw{position:relative;width:46px;height:26px;flex:none;cursor:pointer}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw span{position:absolute;inset:0;background:#2d333d;border-radius:999px;transition:.18s}
+.sw span:before{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#cfd5dc;transition:.18s}
+.sw input:checked+span{background:var(--green)}
+.sw input:checked+span:before{transform:translateX(20px);background:#fff}
+.sw input:disabled+span{opacity:.45;cursor:not-allowed}
+.sw input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
+/* segmented */
+.seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;flex:none}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:7px;cursor:pointer;color:var(--dim);font-size:13px;font-weight:550}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--green);color:#0b0d10}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.btn{border:1px solid var(--line);background:var(--panel2);padding:7px 13px;border-radius:9px;cursor:pointer;font-weight:550;font-size:13px;white-space:nowrap}
+.btn:hover{border-color:#3a414c}
+.btn.pri{background:var(--green);border-color:var(--green);color:#0b0d10}
+.btn.pri:hover{background:#86cc0a}
+.btn.danger{background:var(--red);border-color:var(--red);color:#1a0505}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.issue{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--line)}
+.issue:first-child{border-top:0;padding-top:2px}
+.issue .dot{margin-top:6px}
+.issue .txt{flex:1}
+.issue .t{font-weight:600}
+.issue .s{color:var(--dim);font-size:12.5px;margin-top:3px;word-break:break-word}
+.check{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:13px}
+.check .s{color:var(--dim);margin-left:auto;font-size:12px;text-align:right}
+.meter{height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .4s}
+.spark{width:100%;height:46px;display:block;margin-top:8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px}
+.kv div:nth-child(odd){color:var(--dim)}
+.mono{font-family:ui-monospace,"DejaVu Sans Mono",monospace;font-size:12px}
+.kern{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.kern span{font-size:12px;padding:3px 8px;border-radius:6px;background:var(--panel2);color:var(--dim);font-family:ui-monospace,monospace}
+.kern span.ok{color:var(--green)} .kern span.no{color:var(--red);opacity:.8} .kern span.run{outline:1px solid var(--green)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:900px){.modes{grid-template-columns:1fr}}
+.mode{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--radius);padding:18px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:8px}
+.mode:hover{border-color:#3a414c}
+.mode.on{border-color:var(--green);background:linear-gradient(180deg,var(--green-bg),transparent 70%)}
+.mode .h{font-size:16px;font-weight:650;display:flex;align-items:center;gap:8px}
+.mode .s{color:var(--dim);font-size:12.5px}
+.mode ul{margin:4px 0 0;padding-left:18px;color:var(--dim);font-size:12.5px}
+.mode .warnline{color:var(--amber);font-size:12.5px}
+.note{color:var(--dim);font-size:12.5px;margin-top:10px}
+.empty{color:var(--faint);padding:8px 0}
+.hist{padding:12px 0;border-top:1px solid var(--line);display:flex;gap:14px;align-items:flex-start}
+.hist:first-child{border-top:0}
+.hist ul{margin:4px 0 0;padding-left:18px;color:var(--dim);font-size:12.5px}
+pre.log{background:#0a0c0f;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:280px;overflow:auto;font-size:11.5px;white-space:pre-wrap;color:#b9c2cc;margin:10px 0 0}
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+.scrim.on{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(620px,100%);max-height:90vh;overflow:auto;padding:22px}
+.modal h3{margin:0 0 4px;font-size:18px}
+.modal ol{padding-left:20px;margin:12px 0;color:#cdd3da}
+.modal ol li{margin:4px 0;word-break:break-word}
+.modal .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.alert{padding:10px 12px;border-radius:10px;margin-top:10px;font-size:13px}
+.alert.red{background:var(--red-bg);color:#ffb3b3;border:1px solid rgba(255,107,107,.35)}
+.alert.amber{background:var(--amber-bg);color:#f6d08a}
+.alert.green{background:var(--green-bg);color:#b8e07a}
+.alert.blue{background:var(--blue-bg);color:#b5d8ff}
+.spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--green);border-radius:50%;animation:sp 0.8s linear infinite;display:inline-block;vertical-align:-3px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;z-index:30;display:none;max-width:80vw}
+.toast.on{display:block}
+.toast.bad{border-color:var(--red)}
+label.cb{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:13px;cursor:pointer}
+.muted{color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div class="logo"><div class="eye">N</div><div>NVIDIA Panel<div class="sub" id="h-sub">Loading…</div></div></div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-t="overview">Overview</button>
+    <button class="tab" data-t="display">Display &amp; Power</button>
+    <button class="tab" data-t="boot">Boot &amp; Driver</button>
+    <button class="tab" data-t="mode">GPU Mode</button>
+    <button class="tab" data-t="health">Health check<span class="badge" id="b-health" hidden></span></button>
+    <button class="tab" data-t="history">History</button>
+  </nav>
+</header>
+
+<div class="wrap">
+  <div id="pending"></div>
+
+  <section id="overview" class="on">
+    <div class="grid g4" id="tiles"></div>
+    <h2>Live</h2>
+    <div class="grid g4" id="livecards"></div>
+    <h2>Screens</h2>
+    <div class="grid g2" id="ov-screens"></div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><h2 style="margin-top:0">Game ready</h2><div id="gamecheck"></div></div>
+      <div class="card"><h2 style="margin-top:0">Needs attention</h2><div id="ov-issues"></div></div>
+    </div>
+  </section>
+
+  <section id="display">
+    <h2>Screens</h2>
+    <div class="grid g2" id="d-screens"></div>
+    <h2>GPU power</h2>
+    <div class="card" id="d-power"></div>
+    <h2>Desktop &amp; games</h2>
+    <div class="card" id="d-desktop"></div>
+    <h2>After logging in</h2>
+    <div class="card" id="d-keep"></div>
+  </section>
+
+  <section id="boot">
+    <h2>Driver</h2>
+    <div class="grid g2">
+      <div class="card" id="b-driver"></div>
+      <div class="card" id="b-kernels"></div>
+    </div>
+    <h2>Screen &amp; startup</h2>
+    <div class="card" id="b-screen"></div>
+    <h2>Sleep &amp; power management</h2>
+    <div class="card" id="b-sleep"></div>
+    <h2>Boot options</h2>
+    <div class="card" id="b-cmdline"></div>
+  </section>
+
+  <section id="mode">
+    <div class="card" id="m-now" style="margin-bottom:14px"></div>
+    <div class="modes" id="m-modes"></div>
+    <h2>How to switch the graphics mode in the BIOS</h2>
+    <div class="card" id="m-bios"></div>
+  </section>
+
+  <section id="health">
+    <div class="card" id="h-list"></div>
+  </section>
+
+  <section id="history">
+    <h2>System changes made with this panel</h2>
+    <div class="card" id="hi-list"></div>
+    <h2>Activity this session</h2>
+    <div class="card"><pre class="log" id="actlog" style="margin:0">Nothing yet.</pre></div>
+  </section>
+</div>
+
+<div class="scrim" id="scrim"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const TOKEN = "__TOKEN__";
+let S = null;              // last full status
+const hist = {temp:[], power:[], util:[], mem:[]};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LV = {ok:"ok", warn:"warn", bad:"bad", info:"info"};
+
+async function api(path, body){
+  const opt = {headers:{"X-Token":TOKEN}};
+  if (body !== undefined){ opt.method="POST"; opt.headers["Content-Type"]="application/json"; opt.body=JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  if (!r.ok) throw new Error("HTTP "+r.status);
+  return r.json();
+}
+function toast(msg, bad){ const t=$("#toast"); t.textContent=msg; t.className="toast on"+(bad?" bad":""); clearTimeout(t._h); t._h=setTimeout(()=>t.className="toast",3800); }
+function logAct(title, text){
+  const el=$("#actlog"); const now=new Date().toLocaleTimeString();
+  if (el.textContent==="Nothing yet.") el.textContent="";
+  el.textContent = `[${now}] ${title}\n${text?text.trim()+"\n":""}\n` + el.textContent;
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===b.dataset.t));
+  location.hash=b.dataset.t;
+});
+function goTab(t){ const b=document.querySelector(`.tab[data-t="${t}"]`); if(b) b.click(); }
+if (location.hash) goTab(location.hash.slice(1));
+
+/* ---------- building blocks ---------- */
+function toggle(id, checked, opts={}){
+  return `<label class="sw" title="${esc(opts.title||"")}"><input type="checkbox" data-tg="${id}" ${checked?"checked":""} ${opts.disabled?"disabled":""}><span></span></label>`;
+}
+function seg(id, options, cur, disabled){
+  return `<div class="seg">${options.map(([v,l])=>`<button data-seg="${id}" data-v="${esc(v)}" class="${String(v)===String(cur)?"on":""}" ${disabled?"disabled":""}>${esc(l)}</button>`).join("")}</div>`;
+}
+function row(title, sub, control, tags=""){
+  return `<div class="row"><div class="txt"><div class="t">${title}${tags}</div><div class="s">${sub}</div></div>${control}</div>`;
+}
+const T = {root:'<span class="tag root">password</span>', reboot:'<span class="tag reboot">reboot</span>',
+           pend:'<span class="tag pend">after reboot</span>', session:'<span class="tag dim">until logout</span>'};
+function spark(arr, max, color){
+  if (arr.length<2) return `<svg class="spark"></svg>`;
+  const w=240,h=46, n=60, pts=arr.slice(-n);
+  const step=w/(n-1), off=(n-pts.length)*step;
+  const d=pts.map((v,i)=>`${(off+i*step).toFixed(1)},${(h-2-(Math.min(v,max)/max)*(h-6)).toFixed(1)}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${d}" fill="none" stroke="${color}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
+}
+const fmt = (v,d=0)=> v==null? "–" : Number(v).toFixed(d);
+
+/* ---------- live ---------- */
+function renderLive(L){
+  if (!L || !L.ok){ $("#chips").innerHTML=`<span class="chip" style="color:var(--red)">nvidia-smi not responding</span>`; return; }
+  for (const [k,v] of [["temp",L.temp],["power",L.power],["util",L.util],["mem",L.mem_used]]){ hist[k].push(v||0); if(hist[k].length>60) hist[k].shift(); }
+  const plug = L.ac===false ? `🔋 ${fmt(L.battery)}%` : "AC";
+  $("#chips").innerHTML = `
+    <span class="chip"><b>${fmt(L.temp)}°C</b></span>
+    <span class="chip"><b>${fmt(L.power,1)}</b> / ${fmt(L.power_limit)} W</span>
+    <span class="chip">GPU <b>${fmt(L.util)}%</b></span>
+    <span class="chip">VRAM <b>${fmt(L.mem_used/1024,1)}</b> / ${fmt(L.mem_total/1024,0)} GB</span>
+    <span class="chip">${esc(L.pstate)} · ${plug}</span>`;
+  $("#livecards").innerHTML = [
+    ["Temperature", `${fmt(L.temp)} °C`, `Clocks ${fmt(L.clock)} / ${fmt(L.clock_max)} MHz`, spark(hist.temp,100,"#f2b84b")],
+    ["Power", `${fmt(L.power,1)} W`, `Limit now ${fmt(L.power_limit)} W · max ${fmt(L.power_max)} W`, spark(hist.power,L.power_max||140,"#76b900")],
+    ["GPU load", `${fmt(L.util)} %`, `Performance state ${esc(L.pstate)}${L.limits.length?" · held back by: "+esc(L.limits.join(", ")):""}`, spark(hist.util,100,"#6cb6ff")],
+    ["Video memory", `${fmt(L.mem_used)} MB`, `of ${fmt(L.mem_total)} MB · ${esc(L.pcie)}`, spark(hist.mem,L.mem_total||8192,"#c792ea")],
+  ].map(([k,v,d,s])=>`<div class="card tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div>${s}</div>`).join("");
+}
+async function pollLive(){ try{ renderLive(await api("/api/live")); if(S) S.live = S.live; }catch(e){ $("#chips").innerHTML=`<span class="chip" style="color:var(--red)">Panel stopped – reopen it from the menu</span>`; } }
+
+/* ---------- full render ---------- */
+function issueHTML(i, compact){
+  const fix = i.fix ? `<button class="btn ${i.level==="bad"?"pri":""}" data-fix='${esc(JSON.stringify(i.fix))}'>${esc(i.fix.label)}</button>` :
+              (i.tab && !compact ? `<button class="btn" data-go="${i.tab}">Open</button>` : "");
+  return `<div class="issue"><span class="dot ${LV[i.level]}"></span><div class="txt"><div class="t">${esc(i.title)}${i.fix&&i.fix.root?T.root:""}</div>${compact?"":`<div class="s">${esc(i.detail)}</div>`}</div>${fix}</div>`;
+}
+
+function render(){
+  const s=S, L=s.live||{}, g=s.gpus, drv=s.driver, outs=s.displays.outputs, conn=outs.filter(o=>o.connected);
+  $("#h-sub").textContent = [s.platform.model, L.name||"NVIDIA GPU", "driver "+(drv.version||"?"), s.session.toUpperCase(), s.desktop].filter(Boolean).join(" · ");
+  const wayland = s.session==="wayland";
+
+  // pending reboot
+  const pf=s.platform;
+  $("#pending").innerHTML = (pf.supported ? "" : `<div class="banner" style="background:var(--blue-bg);border-color:rgba(108,182,255,.35)"><span class="dot info"></span><div class="grow"><b>Not a machine this panel was made for.</b> It's ${pf.reasons.map(esc).join("; ")}. Status pages work; treat advice and switches with care.</div></div>`)
+    + (s.pending.length ? `<div class="banner"><span class="dot warn"></span><div class="grow"><b>Restart needed</b> to apply: ${s.pending.map(esc).join(" · ")}</div><button class="btn" data-user='{"action":"reboot","confirm":"Restart the computer now? Save your work first."}'>Restart now</button></div>` : "");
+
+  // badge
+  const nb = s.issues.filter(i=>i.level==="bad").length, nw = s.issues.filter(i=>i.level==="warn").length;
+  const b=$("#b-health"); b.hidden=!(nb+nw); b.textContent=nb+nw; b.className="badge"+(nb?" red":"");
+
+  // tiles
+  const hdmi = s.hdmi.outputs[0];
+  const hdmiConn = s.hdmi.outputs.find(o=>o.connected);
+  const games = gameChecks(s);
+  const gOK = games.filter(c=>c[0]==="ok").length;
+  const nvOn = /NVIDIA/.test(g.renderer);
+  $("#tiles").innerHTML = [
+    ["Card in use", nvOn?"NVIDIA":"Intel / other", esc(g.renderer.replace("/PCIe/SSE2","")), nvOn?"ok":"warn", `${esc(g.mode)}`],
+    ["HDMI", hdmi ? (hdmiConn?"Connected":"Ready") : "Not found", hdmi ? (hdmiConn?`${esc(hdmiConn.current)} @ ${fmt(hdmiConn.rate)} Hz`:"Port active on the NVIDIA card, nothing plugged in") : "No HDMI output reported", hdmi?"ok":"warn",
+      `Sound over HDMI: ${s.hdmi.audio.length?"available":"not found"}`],
+    ["Game ready", `${gOK} / ${games.length}`, games.filter(c=>c[0]!=="ok").map(c=>esc(c[1])).slice(0,2).join(" · ")||"Everything checks out", gOK===games.length?"ok":(games.some(c=>c[0]==="bad")?"bad":"warn"), ""],
+    ["Health", nb?`${nb} problem${nb>1?"s":""}`:nw?`${nw} warning${nw>1?"s":""}`:"All good", s.issues.filter(i=>i.level!=="ok").length+" notes · "+s.issues.filter(i=>i.level==="ok").length+" checks passed", nb?"bad":nw?"warn":"ok", ""],
+  ].map(([k,v,d,lv,d2])=>`<div class="card tile"><div class="k"><span class="dot ${lv}"></span>${k}</div><div class="v">${v}</div><div class="d">${d}</div>${d2?`<div class="d" style="margin-top:4px">${d2}</div>`:""}</div>`).join("");
+
+  $("#gamecheck").innerHTML = games.map(([lv,t,d])=>`<div class="check"><span class="dot ${lv}"></span>${esc(t)}<span class="s">${esc(d)}</span></div>`).join("")
+    + `<div class="note">Tip: in Steam, set a game's launch options to <span class="mono">gamemoderun %command%</span> for CPU/GPU tuning while playing.</div>`;
+  const att = s.issues.filter(i=>i.level!=="ok");
+  $("#ov-issues").innerHTML = att.length ? att.slice(0,5).map(i=>issueHTML(i,true)).join("") + (att.length>5?`<div class="note"><a href="#health" data-go="health">See all ${att.length}</a></div>`:"") : `<div class="empty">Nothing. 👍</div>`;
+
+  // screens (overview: summary)
+  $("#ov-screens").innerHTML = outs.filter(o=>o.connected || o.kind==="HDMI").map(o=>`
+    <div class="card tile"><div class="k"><span class="dot ${o.connected?"ok":""}"></span>${esc(o.kind)} · ${esc(o.name)}${o.dfp?` · ${esc(o.dfp)}`:""}</div>
+      <div class="v">${o.connected?`${esc(o.current)} @ ${fmt(o.rate)} Hz`:"Not connected"}</div>
+      <div class="d">${o.connected?[o.scaled?"scaled (fractional)":"", o.fcp?"tear-free on":"", o.has_edid?"identified":"NOT identified"].filter(Boolean).join(" · "):(o.dpy?"Plug a screen in to use it; this port is on the NVIDIA card.":"Plug a screen in to use it; this port is on the Intel graphics.")}</div></div>`).join("");
+
+  renderDisplay(s); renderBoot(s); renderMode(s); renderHealth(s); renderHistory(s);
+}
+
+function gameChecks(s){
+  const L=s.live||{}, gm=s.gaming, c=[];
+  c.push([/NVIDIA/.test(s.gpus.renderer)?"ok":"bad","Desktop & OpenGL on NVIDIA", s.gpus.renderer.split("/")[0]]);
+  c.push([s.gpus.vulkan.some(d=>/NVIDIA/.test(d))?"ok":"bad","Vulkan (DXVK / Proton)", s.gpus.vulkan.find(d=>/NVIDIA/.test(d))?"NVIDIA found":"no NVIDIA device"]);
+  c.push([gm.gl32&&gm.vk32?"ok":"warn","32-bit libraries for Steam", gm.gl32&&gm.vk32?"installed":"missing"]);
+  c.push([gm.steam?"ok":"info","Steam", gm.steam?"installed":"not installed"]);
+  c.push([gm.gamemode?"ok":"info","GameMode", gm.gamemode?"installed":"not installed"]);
+  c.push([s.services["nvidia-powerd"].active==="active"?"ok":"warn","Dynamic Boost (more GPU power)", s.services["nvidia-powerd"].active==="active"?"running":`off · capped at ${fmt(L.power_limit)} W`]);
+  c.push([L.ac===false?"warn":"ok","Plugged in", L.ac===false?"on battery":"yes"]);
+  c.push([s.session==="x11"?"ok":"info","Session type", s.session.toUpperCase()]);
+  return c;
+}
+
+function renderDisplay(s){
+  const L=s.live||{}, u=s.user, conn=s.displays.outputs.filter(o=>o.connected), wayland=s.session==="wayland";
+  $("#d-screens").innerHTML = conn.map(o=>`
+    <div class="card">
+      <div class="tile"><div class="k"><span class="dot ok"></span>${esc(o.kind)} · ${esc(o.name)} · ${esc(o.dpy||"")}</div>
+      <div class="v">${esc(o.current)} @ ${fmt(o.rate)} Hz</div></div>
+      ${row("Refresh rate", "Lower saves power and heat; higher is smoother. "+(o.scaled?"Your scaling is kept.":""),
+            o.rates.length>1 ? seg("rate:"+o.name, o.rates.map(r=>[r, r+" Hz"]), Math.round(o.rate), wayland) : `<span class="muted">${o.rates.join(", ")} Hz</span>`, T.session)}
+      ${o.dpy ? row("Tear-free (Force Composition Pipeline)", "Stops horizontal tearing in videos and games. Costs a little GPU power and adds slight input lag.", toggle("fcp:"+o.dpy, o.fcp, {disabled:wayland}), T.session)
+              : row("Tear-free", "This screen is driven by the Intel graphics, which handles tearing itself. NVIDIA's tear-free option doesn't apply.", `<span class="tag dim">n/a</span>`)}
+      ${wayland?`<div class="note">These switches only work in an X11 session.</div>`:""}
+    </div>`).join("") + (s.hdmi.outputs.some(o=>!o.connected) ? `<div class="card tile"><div class="k"><span class="dot"></span>HDMI</div><div class="v">Nothing plugged in</div><div class="d">Plug a TV or monitor into the HDMI port: it appears here with its own controls. ${s.hdmi.outputs.some(o=>o.dpy)?"The HDMI port is on the NVIDIA card, so it works in NVIDIA mode.":"The HDMI port is on the Intel graphics right now."}</div>${s.cinnamon?`<div style="margin-top:12px"><button class="btn" data-user='{"action":"open","args":{"app":"display-settings"}}'>Open Display settings</button></div>`:""}</div>`:"");
+
+  const pdOn = s.services["nvidia-powerd"].active==="active";
+  $("#d-power").innerHTML =
+    row("Performance mode (PowerMizer)", "Auto and Adaptive let the GPU slow down when idle. Max performance keeps clocks high: smoother first frames, but hotter and louder.",
+        u.powermizer==null ? `<span class="muted">not available${wayland?" on Wayland":" in this mode"}</span>` : seg("powermizer", [[0,"Adaptive"],[2,"Auto"],[1,"Max performance"]], u.powermizer), T.session)
+  + row("Dynamic Boost (nvidia-powerd)", `Lets the laptop give the GPU more power in games. Now capped at <b>${fmt(L.power_limit)} W</b> (max ${fmt(L.power_max)} W). If your laptop doesn't support it, setting it up undoes itself.`,
+        toggle("powerd", pdOn), T.root)
+  + row("Persistence mode", "Keeps the driver ready so CUDA apps and nvidia-smi start faster. Uses a tiny bit more power.", toggle("persist", L.persistence), T.root+'<span class="tag dim">until reboot</span>')
+  + row("System power profile", "CPU and platform power. Use Performance while gaming on AC."+(s.platform.gaming?" Also press <b>Fn+Q</b> until the power light is red (performance) for the full GPU wattage.":s.platform.lenovo?" Lenovo's own performance mode (Fn+Q or Lenovo Vantage on many models) also raises the GPU's power limit.":""),
+        u.power_profiles.length ? seg("profile", u.power_profiles.map(p=>[p, p.replace("-"," ").replace(/^./,c=>c.toUpperCase())]), u.power_profile) : `<span class="muted">power-profiles-daemon not found</span>`);
+
+  $("#d-desktop").innerHTML =
+    (s.cinnamon ? row("Unredirect fullscreen games", "Lets fullscreen games bypass the desktop compositor: more FPS and less input lag. May cause tearing; turn on Tear-free if you see it.", toggle("unredirect", u.unredirect)) : "")
+  + row("NVIDIA X Server Settings", "The full NVIDIA control app for everything else.", `<button class="btn" data-user='{"action":"open","args":{"app":"nvidia-settings"}}' ${s.tools["nvidia-settings"]?"":"disabled"}>Open</button>`);
+
+  $("#d-keep").innerHTML =
+    row("Keep these settings after logging in", "Refresh rate, tear-free and performance mode normally reset when you log out. With this on, the panel saves them and re-applies them at each login (nothing runs in the background).", toggle("keep", u.keep))
+  + (u.keep && u.session.outputs ? `<div class="note">Saved: performance mode ${["Adaptive","Max performance","Auto"][u.session.powermizer]??"–"}; ${Object.entries(u.session.outputs).map(([n,v])=>`${esc(n)} ${v.rate??"?"} Hz${v.fcp?" tear-free":""}`).join(", ")}</div>`:"");
+}
+
+function modVal(s,key){ const v=s.modules.configured["nvidia.NVreg_"+key]; return v==null?null:parseInt(v); }
+function modNow(s,key){ const v=s.modules.current[key]; return v==null?null:parseInt(v); }
+
+function renderBoot(s){
+  const d=s.driver, ef=s.edid_fix;
+  const newest = d.available[0];
+  $("#b-driver").innerHTML = `<div class="tile"><div class="k"><span class="dot ${d.loaded?"ok":"bad"}"></span>Installed driver</div><div class="v">${esc(d.package||"none")}</div></div>
+    <div class="kv" style="margin-top:8px">
+      <div>Version</div><div>${esc(d.version)}</div>
+      <div>Kernel modules</div><div>${d.open?"Open (recommended for RTX 20 and newer)":"Proprietary"}</div>
+      <div>Running kernel</div><div class="mono">${esc(s.kernel.running)}</div>
+      <div>Secure Boot</div><div>${esc(d.secure_boot.replace("SecureBoot ",""))||"?"}</div>
+      <div>Console framebuffer</div><div>${esc(d.fbdev||"–")}${/nvidia/.test(d.fbdev)?" (sharp text consoles ✓)":""}</div>
+      <div>Available</div><div>${d.available.length?d.available.slice(0,4).map(esc).join(", "):"checking…"}</div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-user='{"action":"open","args":{"app":"driver-manager"}}'>Open Driver Manager</button></div>
+    <div class="note">Change drivers only with Driver Manager. Never use NVIDIA's .run installer on Mint: it breaks on kernel updates.</div>`;
+
+  const ks=s.kernel.list, bad=ks.filter(k=>!k.nvidia && !k.running);
+  $("#b-kernels").innerHTML = `<div class="tile"><div class="k"><span class="dot ${bad.length?"warn":"ok"}"></span>Installed kernels</div><div class="v">${ks.filter(k=>k.nvidia).length} with NVIDIA · ${bad.length} without</div>
+    <div class="d">Kernels without the NVIDIA driver give a black or low-res screen if picked from the boot menu.</div></div>
+    <div class="kern">${ks.slice(0,14).map(k=>`<span class="${k.nvidia?"ok":"no"} ${k.running?"run":""}" title="${k.nvidia?"has NVIDIA driver":"no NVIDIA driver"}${k.running?" · running":""}">${esc(k.version.replace("-generic",""))}</span>`).join("")}${ks.length>14?`<span>+${ks.length-14} more</span>`:""}</div>
+    ${bad.length?`<div style="margin-top:14px"><button class="btn" data-fix='${esc(JSON.stringify({action:"purge_kernels",args:{versions:bad.map(k=>k.version)},label:"Remove",root:true}))}'>Remove ${bad.length} kernels without NVIDIA</button></div>`:""}`;
+
+  const thisBoot = ef.logs.find(l=>l.boot==="this boot")||{};
+  $("#b-screen").innerHTML = (!ef.internal_dfp && !ef.enabled)
+  ? row("Saved screen identification (EDID fix)", "Fixes a half-black or blinking laptop screen at startup when the NVIDIA driver drives the laptop screen. Right now the laptop screen isn't on the NVIDIA card (hybrid mode), so it doesn't apply.", `<span class="tag dim">n/a</span>`)
+  : row("Saved screen identification (EDID fix)", `Reads the laptop screen's saved identification at startup instead of asking the screen, which sometimes doesn't answer in time and gives the half-black blinking screen. This boot: ${thisBoot.custom_edid?"<b>in use</b>":"not in use"}${thisBoot.missing_edid?", screen didn't answer":""}. HDMI is unaffected.`,
+        toggle("edid", ef.enabled) + `<button class="btn" style="margin-left:4px" data-fix='${esc(JSON.stringify({action:"edid",args:{state:"recapture",dfp:ef.internal_dfp||ef.dfp||"",source:s.displays.edp.path||""},label:"Re-save",root:true}))}' title="Save the screen's identification again from right now">Re-save</button>`,
+        T.root+T.reboot+(pendEdid(s)?T.pend:""))
+  + row("Boot splash", "Turn off to see text messages during startup instead of the logo. Useful when troubleshooting a black screen.",
+        toggle("splash", s.kernel.cmdline_config.includes("splash")), T.root+T.reboot)
+  + row("Kernel mode setting (nvidia-drm.modeset)", "Required for a tear-free desktop, sleep and PRIME. Kept on by the driver package.",
+        `<span class="tag ok">On · locked</span>`);
+
+  const pv=modVal(s,"PreserveVideoMemoryAllocations"), pvNow=modNow(s,"PreserveVideoMemoryAllocations");
+  const dpm=modVal(s,"DynamicPowerManagement"), dpmNow=modNow(s,"DynamicPowerManagement");
+  const svcOn = ["nvidia-suspend","nvidia-resume","nvidia-hibernate"].every(n=>s.services[n].enabled==="enabled");
+  $("#b-sleep").innerHTML =
+    row("Save video memory during sleep", "Keeps game and app graphics intact across sleep (saves VRAM to /var). Needs the sleep services below.",
+        toggle("preserve", pv===1), T.root+T.reboot+(pv!==pvNow?T.pend:""))
+  + row("NVIDIA sleep services", "nvidia-suspend / resume / hibernate. They save and restore the GPU around sleep. Without them, waking up can give a black screen.",
+        toggle("sleepsvc", svcOn), T.root)
+  + row("Runtime power management (RTD3)", s.gpus.intel_present ? "Turns the NVIDIA card fully off when unused in hybrid mode. Big battery saver." :
+        "Turns the NVIDIA card off when unused. In NVIDIA-only mode the card always drives the screen, so this has no effect right now.",
+        toggle("rtd3", dpm>0), T.root+T.reboot+(dpm!==dpmNow?T.pend:""));
+
+  const cfg=s.kernel.cmdline_config;
+  const dups=[...new Set(cfg.filter((t,i)=>cfg.indexOf(t)!==i))], i915=s.gpus.intel_present?[]:cfg.filter(t=>t.startsWith("i915."));
+  $("#b-cmdline").innerHTML = `<div class="kv"><div>Configured</div><div class="mono">${cfg.map(t=>`<span style="${dups.includes(t)||i915.includes(t)?"color:var(--amber)":""}">${esc(t)}</span>`).join(" ")}</div>
+    <div>Running now</div><div class="mono">${s.kernel.cmdline_running.filter(t=>!/^(BOOT_IMAGE|root)=/.test(t)&&t!=="ro").map(esc).join(" ")}</div></div>
+    ${dups.length||i915.length?`<div class="alert amber">${dups.length?`Listed twice: <b>${dups.map(esc).join(", ")}</b>. `:""}${i915.length?`Intel-only options with Intel graphics off: <b>${i915.map(esc).join(", ")}</b>.`:""} Harmless but confusing.</div>
+    <div style="margin-top:12px"><button class="btn" data-fix='${esc(JSON.stringify({action:"kparam_cleanup",args:{},label:"Clean up",root:true}))}'>Clean up boot options</button></div>`:""}
+    <div class="note">Edited in /etc/default/grub (and grub.d). Every change is backed up and can be undone from History.</div>`;
+}
+function pendEdid(s){ const t=s.edid_fix.logs.find(l=>l.boot==="this boot"); return t && t.custom_edid!==s.edid_fix.enabled; }
+
+function renderMode(s){
+  const g=s.gpus, cur=g.prime;
+  $("#m-now").innerHTML = `<div class="kv">
+    <div>BIOS graphics mode</div><div><b>${esc(g.mode)}</b></div>
+    <div>Graphics cards Linux can see</div><div>${g.list.map(l=>esc(l.replace(/^.*?: /,""))).join("<br>")}</div>
+    <div>Drawing the desktop</div><div>${esc(g.renderer)}</div>
+    <div>prime-select</div><div class="mono">${esc(cur||"not installed")}</div></div>
+    ${!g.intel_present?`<div class="alert blue">Intel graphics is <b>turned off in the BIOS</b>, so the NVIDIA card does everything, including the laptop screen. This is the best setup for gaming and HDMI. On-demand and Intel modes need the BIOS set to Hybrid first.</div>`:""}`;
+  const modes=[
+    ["nvidia","NVIDIA","Everything runs on the RTX card.",["Best for gaming and external screens","Higher power use on battery"]],
+    ["on-demand","On-demand (hybrid)","Intel draws the desktop; NVIDIA wakes up for games.",["Best battery life with full gaming","Run games with prime-run (Steam: prime-run %command%)","Needs BIOS: Hybrid / Dynamic graphics"]],
+    ["intel","Intel only","NVIDIA card switched off.",["Longest battery life","No NVIDIA for games","Needs BIOS: Hybrid / Dynamic graphics"]],
+  ];
+  $("#m-modes").innerHTML = modes.map(([id,h,sub,li])=>`<button class="mode ${cur===id?"on":""}" data-prime="${id}">
+      <div class="h">${cur===id?'<span class="dot ok"></span>':""}${h}${cur===id?'<span class="tag ok">current</span>':""}</div>
+      <div class="s">${sub}</div><ul>${li.map(x=>`<li>${x}</li>`).join("")}</ul>
+      ${id!=="nvidia"&&!g.intel_present?`<div class="warnline">⚠ Black screen unless you switch the BIOS first</div>`:""}
+    </button>`).join("");
+  const pf=s.platform, now=g.intel_present?"Hybrid":"Discrete";
+  const biosKey = pf.thinkpad ? "<b>F1</b>" : "<b>F2</b> (or the Novo button)";
+  const biosPath = pf.thinkpad ? "<b>Config → Display → Graphics Device</b>" :
+                   pf.gaming ? "<b>Configuration → GPU Working Mode</b> (some models: <i>Graphic Device</i>)" :
+                   "<b>Configuration → Graphic Device</b> (the name varies by model)";
+  $("#m-bios").innerHTML = (pf.lenovo ? `<ol style="margin:0;padding-left:20px;color:#cdd3da">
+    <li>Restart and press ${biosKey} to open the BIOS${pf.model?` of your ${esc(pf.model)}`:""}.</li>
+    <li>Go to ${biosPath}.</li>
+    <li><b>Discrete / dGPU</b> = NVIDIA only. <b>Hybrid / Dynamic / Advanced Optimus</b> = Intel + NVIDIA. Yours is <b>${now}</b> now.</li>
+    <li>Save with F10. <b>Before</b> switching the BIOS to Hybrid, set on-demand here; before going back to Discrete, set NVIDIA here first.</li></ol>`
+    : `<div class="muted">Look for a setting named like "Graphics mode", "GPU mode", "Hybrid / Discrete" or "MUX switch" in your BIOS. Switch prime-select here before changing it.</div>`)
+    + `<div class="note">Which video ports are wired to the NVIDIA card depends on the model: check the Overview tab in each mode. ${pf.lenovo?"In Windows, Lenovo Vantage (or Legion Space) can also switch the mode.":""}</div>`;
+}
+
+function renderHealth(s){
+  $("#h-list").innerHTML = s.issues.map(i=>issueHTML(i,false)).join("") +
+    `<div class="note" style="margin-top:14px">Checked in ${s.took}s · <a href="#" id="recheck">Check again</a></div>`;
+}
+
+function renderHistory(s){
+  $("#hi-list").innerHTML = s.history.length ? s.history.map(h=>`<div class="hist"><div style="flex:1">
+      <div class="t" style="font-weight:600">${esc(h.action.replace(/_/g," "))} <span class="muted" style="font-weight:400">· ${new Date(h.time*1000).toLocaleString()}</span>${h.undone?'<span class="tag dim">undone</span>':""}</div>
+      <ul>${h.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+      ${h.undone?"":`<button class="btn" data-fix='${esc(JSON.stringify({action:"undo",args:{id:h.id},label:"Undo",root:true}))}'>Undo</button>`}</div>`).join("")
+    : `<div class="empty">No system changes yet. Changes that edit system files are backed up in /var/backups/nvidia-panel and listed here so you can undo them.</div>`;
+}
+
+/* ---------- actions ---------- */
+async function load(fresh){
+  try{
+    S = await api("/api/status"+(fresh?"?fresh=1":""));
+    renderLive(S.live); render();
+  }catch(e){ toast("Couldn't read status: "+e.message, true); }
+}
+
+async function userAction(action, args, label){
+  try{
+    const r = await api("/api/action",{action,args});
+    logAct(label||action, r.message||"");
+    toast(r.ok ? (label||"Done") : "Failed: "+(r.message||""), !r.ok);
+  }catch(e){ toast("Failed: "+e.message, true); }
+  load();
+}
+
+function modal(html){ $("#modal").innerHTML=html; $("#scrim").classList.add("on"); }
+function closeModal(){ $("#scrim").classList.remove("on"); load(); }
+$("#scrim").addEventListener("click",e=>{ if(e.target.id==="scrim" && !$("#modal .spin")) closeModal(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("#modal .spin")) closeModal(); });
+
+const TITLES = {kparam:"Change boot options", kparam_cleanup:"Clean up boot options", modopt:"Change a driver option",
+  services:"Change NVIDIA sleep services", persistence:"Persistence mode", edid:"Saved screen identification",
+  prime:"Switch GPU mode", powerd_install:"Set up Dynamic Boost", powerd_remove:"Remove Dynamic Boost",
+  purge_rc:"Remove leftover driver configs", purge_kernels:"Remove kernels without NVIDIA driver",
+  install_32bit:"Install 32-bit NVIDIA libraries", undo:"Undo a change"};
+
+async function rootAction(action, args, opts={}){
+  modal(`<h3>${esc(TITLES[action]||action)}</h3><div class="muted"><span class="spin"></span>Preparing…</div>`);
+  let plan;
+  try{ plan = await api("/api/describe",{action,args}); }catch(e){ modal(`<h3>Error</h3><p>${esc(e.message)}</p><div class="acts"><button class="btn" onclick="closeModal()">Close</button></div>`); return; }
+  if (!plan.ok){ modal(`<h3>${esc(TITLES[action]||action)}</h3><div class="alert red">${esc(plan.error)}</div><div class="acts"><button class="btn" onclick="closeModal()">Close</button></div>`); load(); return; }
+  const danger = plan.warnings.length>0;
+  modal(`<h3>${esc(TITLES[action]||action)}</h3>
+    ${opts.explain?`<div class="muted">${opts.explain}</div>`:""}
+    <div class="muted" style="margin-top:10px">This will:</div>
+    <ol>${plan.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
+    ${plan.warnings.map(w=>`<div class="alert red">⚠ ${esc(w)}</div>`).join("")}
+    ${plan.reboot?`<div class="alert amber">Takes effect after a restart.</div>`:""}
+    <div class="alert ${plan.undoable?"green":"blue"}">${plan.undoable?"Files are backed up first. You can undo this from the History tab.":"This can't be undone automatically, but you can switch it back here."}</div>
+    ${danger?`<label class="cb"><input type="checkbox" id="ack"> I understand: I'll switch the BIOS first, or I know how to recover (Ctrl+Alt+F3, log in, <span class="mono">sudo prime-select nvidia</span>).</label>`:""}
+    <div class="acts"><button class="btn" id="m-cancel">Cancel</button><button class="btn ${danger?"danger":"pri"}" id="m-go" ${danger?"disabled":""}>Apply · asks for password</button></div>`);
+  if (danger) $("#ack").onchange=e=>$("#m-go").disabled=!e.target.checked;
+  $("#m-cancel").onclick=()=>{ closeModal(); load(); };
+  $("#m-go").onclick=async()=>{
+    const slow = /initramfs|apt-get|update-grub/.test(plan.steps.join(" "));
+    modal(`<h3>${esc(TITLES[action]||action)}</h3><div><span class="spin"></span>Enter your password in the system prompt…</div>${slow?`<div class="note">This includes a slow step (it can take a minute or two). Keep this window open.</div>`:""}`);
+    let r;
+    try{ r = await api("/api/action",{action,args}); }catch(e){ r={ok:false,error:e.message}; }
+    logAct(TITLES[action]||action, (r.ok?"OK":"FAILED: "+(r.error||""))+"\n"+(r.log||[]).join("\n"));
+    modal(`<h3>${r.ok?"Done":r.cancelled?"Cancelled":"Didn't work"}</h3>
+      ${r.ok?`<div class="alert green">${r.reboot?"Saved. Restart to apply it.":"Applied."}</div>`:`<div class="alert ${r.cancelled?"blue":"red"}">${esc(r.error||"Unknown error")}</div>`}
+      ${(r.log&&r.log.length)?`<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Details</summary><pre class="log">${esc(r.log.join("\n\n"))}</pre></details>`:""}
+      <div class="acts">${r.ok&&r.reboot?`<button class="btn" data-user='{"action":"reboot","confirm":"Restart now? Save your work first."}'>Restart now</button>`:""}<button class="btn pri" onclick="closeModal()">OK</button></div>`);
+    load(true);
+  };
+}
+
+/* toggles & segmented controls */
+document.addEventListener("change", e=>{
+  const t=e.target.dataset.tg; if(!t) return;
+  const on=e.target.checked, s=S;
+  if (t.startsWith("fcp:")) return userAction("fcp",{on,dpy:t.slice(4)}, `Tear-free ${on?"on":"off"}`);
+  if (t==="unredirect") return userAction("unredirect",{on}, `Unredirect fullscreen ${on?"on":"off"}`);
+  if (t==="keep") return userAction("keep",{on}, on?"Settings will be re-applied at login":"Login re-apply turned off");
+  if (t==="powerd") return rootAction(on?"powerd_install":"powerd_remove",{});
+  if (t==="persist") return rootAction("persistence",{on});
+  if (t==="edid") return rootAction("edid",{state:on?"on":"off", dfp:s.edid_fix.internal_dfp||s.edid_fix.dfp||"", source:s.displays.edp.path||""});
+  if (t==="splash") return rootAction("kparam",{params:["quiet","splash"],on});
+  if (t==="preserve") return rootAction("modopt",{key:"NVreg_PreserveVideoMemoryAllocations",value:on?"1":"0"});
+  if (t==="rtd3") return rootAction("modopt",{key:"NVreg_DynamicPowerManagement",value:on?"0x02":"0x00"});
+  if (t==="sleepsvc") return rootAction("services",{names:["nvidia-suspend","nvidia-resume","nvidia-hibernate"],on});
+});
+document.addEventListener("click", e=>{
+  const sb=e.target.closest("[data-seg]");
+  if (sb && !sb.classList.contains("on")){
+    const id=sb.dataset.seg, v=sb.dataset.v;
+    if (id.startsWith("rate:")){ const o=S.displays.outputs.find(x=>x.name===id.slice(5)); return userAction("refresh",{output:o.name,dpy:o.dpy,res:o.current,rate:+v}, `Refresh rate ${v} Hz`); }
+    if (id==="powermizer") return userAction("powermizer",{mode:+v}, `Performance mode: ${sb.textContent}`);
+    if (id==="profile") return userAction("power_profile",{profile:v}, `Power profile: ${v}`);
+  }
+  const fx=e.target.closest("[data-fix]");
+  if (fx){ const f=JSON.parse(fx.dataset.fix); if(f.root) return rootAction(f.action,f.args); return userAction(f.action,f.args,f.label); }
+  const us=e.target.closest("[data-user]");
+  if (us){ const u=JSON.parse(us.dataset.user); if(u.confirm && !confirm(u.confirm)) return; return userAction(u.action,u.args||{}, u.action); }
+  const go=e.target.closest("[data-go]");
+  if (go){ e.preventDefault(); return goTab(go.dataset.go); }
+  const pm=e.target.closest("[data-prime]");
+  if (pm && S && pm.dataset.prime!==S.gpus.prime) return rootAction("prime",{mode:pm.dataset.prime},{explain:"Changes which graphics card Linux uses, starting at the next restart."});
+  if (e.target.id==="recheck"){ e.preventDefault(); load(true); toast("Checking again…"); }
+});
+
+load();
+setInterval(pollLive, 2000);
+setInterval(()=>{ if(!$("#scrim").classList.contains("on")) load(); }, 20000);
+</script>
+</body>
+</html>
